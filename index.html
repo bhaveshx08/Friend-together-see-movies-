@@ -1,137 +1,287 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SyncWatch</title>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beat Sync - Watch Together</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#07070d;color:#fff;font-family:Arial}
-.screen{display:none;min-height:100vh;padding:22px;background:radial-gradient(circle at 50% 0,#5b0d16,#07070d 60%)}
-.active{display:block}.serif{font-family:Georgia,serif}
-.red{color:#ff2233;letter-spacing:4px;font-size:13px;font-weight:bold}
-h1{font-size:52px;margin:8px 0}.card{background:#15151f;border:1px solid #2a2a38;border-radius:24px;padding:20px;margin:16px 0}
-input{width:100%;padding:16px;border-radius:14px;border:1px solid #333;background:#22222e;color:#fff;font-size:16px;margin:8px 0}
-.btn{width:100%;padding:16px;border:0;border-radius:999px;background:#e50914;color:#fff;font-size:17px;font-weight:bold;cursor:pointer;margin:8px 0}
-.seats-bg{height:180px;display:flex;align-items:flex-end;justify-content:center;gap:8px;opacity:.9;overflow:hidden}
-.seat-bg{width:52px;height:64px;background:#6d1220;border-radius:14px 14px 6px 6px}
-.row{display:flex;gap:10px}.row input{flex:1}.row .btn{width:120px}
-#wrap{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:16/9}
-#wrap:fullscreen{border-radius:0}
-iframe,video{width:100%;height:100%;border:0;display:block}
-.smallbtn{position:absolute;right:10px;bottom:10px;width:42px;height:42px;border-radius:50%;border:0;background:#ffffff33;font-size:20px;z-index:5}
-#expand{right:10px;top:10px;bottom:auto;color:#fff}
-#menu{position:absolute;right:58px;bottom:10px;display:none;gap:8px;z-index:5}
-#menu button{border:0;border-radius:999px;padding:9px 13px;background:#000c;color:#fff}
-#msgs{position:absolute;left:10px;bottom:10px;z-index:4;max-width:70%}
-.msg{background:#000a;padding:6px 10px;border-radius:12px;margin-top:6px;font-size:13px}
-#confetti{position:absolute;inset:0;pointer-events:none;z-index:3}
-.seatgrid{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;margin-top:12px}
-.seat{aspect-ratio:1;border-radius:9px 9px 4px 4px;background:#3a0d16;border:1px solid #7a1d2b;color:#ffb3ba;font-size:11px;cursor:pointer}
-.seat.me{background:#e50914;color:#fff;border:2px solid gold}.aisle{visibility:hidden}
-.react button{width:54px;height:54px;border-radius:50%;border:0;background:#1c1c28;font-size:24px;margin:4px}
-.chip{display:inline-block;background:#3a0d16;padding:9px 14px;border-radius:999px;margin:4px}
-</style></head><body>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:linear-gradient(135deg,#12002f,#001f3f,#003b2f);color:#fff;min-height:100vh}
+button{border:0;border-radius:12px;padding:12px 16px;font-weight:bold;cursor:pointer;color:#fff}
+input{width:100%;padding:13px;border-radius:12px;border:2px solid #00e5ff;margin:7px 0;font-size:16px}
+#home{max-width:430px;margin:auto;padding:28px 18px;text-align:center}
+.logo{font-size:42px;font-weight:900;background:linear-gradient(90deg,#ffea00,#ff4081,#00e5ff,#69f0ae);-webkit-background-clip:text;color:transparent}
+.card{background:rgba(255,255,255,.1);padding:18px;border-radius:22px;margin-top:18px}
+.create{background:linear-gradient(90deg,#ff4081,#ff9100);width:100%;font-size:18px}
+.join{background:linear-gradient(90deg,#00b0ff,#651fff);width:100%;font-size:18px}
+#theater{display:none;padding:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.room{background:#ffea00;color:#000;padding:8px 12px;border-radius:20px;font-weight:bold}
+#screenBox{position:relative;background:#000;border:4px solid #ff4081;border-radius:18px;overflow:hidden;aspect-ratio:16/9}
+#screenBox:fullscreen{border:0;border-radius:0}
+video,iframe{width:100%;height:100%;border:0;background:#000}
+#floatChat{position:absolute;left:10px;bottom:48px;z-index:5;pointer-events:none;font-weight:bold;text-shadow:2px 2px 3px #000}
+.smallBtns{position:absolute;right:10px;bottom:10px;z-index:6;display:flex;gap:8px}
+.smallBtns button{width:46px;height:46px;border-radius:50%;font-size:22px;padding:0}
+#whistleBtn{background:#ff9100}#paperBtn{background:#d500f9}#chatBtn{background:#00bfa5}#fullBtn{background:#2979ff}
+.controls{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
+.controls button{flex:1}
+#playBtn{background:#00c853}#pauseBtn{background:#ff1744}#loadBtn{background:#651fff}
+.screenText{text-align:center;letter-spacing:8px;color:#ffea00;font-weight:bold;margin:14px}
+#seats{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;max-width:650px;margin:auto}
+.seat{height:48px;border-radius:12px 12px 5px 5px;background:linear-gradient(#00b0ff,#01579b);display:flex;align-items:center;justify-content:center;font-size:11px;text-align:center;cursor:pointer;padding:2px;word-break:break-word}
+.seat.booked{background:linear-gradient(#ff4081,#880e4f)}
+.seat.mine{background:linear-gradient(#69f0ae,#00695c);color:#000;font-weight:bold}
+#chatPanel{position:fixed;top:0;right:-100%;width:25%;min-width:270px;height:100%;background:rgba(10,0,35,.96);z-index:20;transition:.3s;display:flex;flex-direction:column;border-left:3px solid #00e5ff}
+#chatPanel.open{right:0}
+#messages{flex:1;overflow:auto;padding:12px}
+.msg{margin:8px 0;font-weight:bold;word-break:break-word}
+.chatSend{display:flex;gap:6px;padding:10px}
+.chatSend input{margin:0}
+.chatSend button{background:#ff4081}
+#papers{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:30}
+@media(max-width:600px){#chatPanel{width:75%}#seats{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
 
-<section id="s1" class="screen active">
-<div class="red">MIDNIGHT SCREENING</div><h1 class="serif">SyncWatch</h1>
-<p>Movies, music & chat — perfectly in sync with up to 20 friends.</p>
-<div class="seats-bg"><div class="seat-bg"></div><div class="seat-bg"></div><div class="seat-bg"></div><div class="seat-bg"></div><div class="seat-bg"></div></div>
-<div class="card"><p>What should friends call you?</p>
-<input id="name" placeholder="Your display name">
-<button class="btn" onclick="enter()">🎞 Enter the Theater</button></div>
-</section>
-
-<section id="s2" class="screen">
-<p>Good to see you</p><h1 class="serif" id="hello"></h1>
-<div class="card" onclick="createRoom()"><h2 class="serif">✨ Create a Room</h2><p>Host a synced movie or music night</p></div>
-<div class="card"><h2 class="serif">▦ Scan QR</h2><p>Join a friend's room instantly</p></div>
-<p class="red">JOIN WITH CODE</p>
-<div class="row"><input id="code" placeholder="000000" maxlength="6"><button class="btn" onclick="joinRoom()">Join</button></div>
-<span class="chip">🎞 Movies</span><span class="chip">🎵 Music</span><span class="chip">💬 Live chat</span><span class="chip">👥 20</span>
-</section>
-
-<section id="s3" class="screen">
-<button onclick="show('s2')" style="background:none;border:0;color:#fff;font-size:24px">←</button>
-<span class="red">ROOM</span> <b id="room" style="font-size:28px"></b> <span class="chip">● 1/20</span>
-
-<div id="wrap">
-<div id="player" style="height:100%;display:grid;place-items:center;text-align:center">
-<div><div style="font-size:44px">🎞</div><h2 class="serif">Pick the first show</h2></div></div>
-<canvas id="confetti"></canvas><div id="msgs"></div>
-<button class="smallbtn" id="expand" onclick="full()">⛶</button>
-<div id="menu"><button onclick="whistle()">😗 Whistle</button><button onclick="papers()">🎉 Papers</button></div>
-<button class="smallbtn" onclick="toggleMenu()">🎉</button>
+<div id="home">
+<div class="logo">🎬 BEAT SYNC</div>
+<p>Friends tho kalisi movie chudandi 🍿</p>
+<div class="card">
+<input id="name" placeholder="Ni peru">
+<input id="videoUrl" placeholder="YouTube / MP4 / MP3 link">
+<button class="create" onclick="createRoom()">🎉 Create Room</button>
+</div>
+<div class="card">
+<input id="joinCode" placeholder="Room Code">
+<button class="join" onclick="joinRoom()">🍿 Enter Theater</button>
+</div>
 </div>
 
-<button class="btn" onclick="playYT('LT9kzvUfvsk')">▶ Naa Song Play Chey</button>
-<div class="row"><input id="link" placeholder="YouTube / mp4 link paste chey"><button class="btn" onclick="loadLink()">Load</button></div>
+<div id="theater">
+<div class="top"><h2>🎬 Beat Sync</h2><div class="room" id="roomText"></div></div>
 
-<div class="card"><p class="red">CHOOSE YOUR SEAT</p><div style="text-align:center;background:#222;border-radius:8px;padding:6px">SCREEN</div>
-<div class="seatgrid" id="seats"></div><p id="myseat"></p></div>
+<div id="screenBox">
+<div id="player"></div>
+<div id="floatChat"></div>
+<div class="smallBtns">
+<button id="whistleBtn" onclick="sendReaction('whistle')">😗</button>
+<button id="paperBtn" onclick="sendReaction('papers')">🎊</button>
+<button id="chatBtn" onclick="toggleChat(true)">💬</button>
+<button id="fullBtn" onclick="goFull()">⛶</button>
+</div>
+</div>
 
-<div class="react"><p class="red">REACT</p>
-<button onclick="react('❤️')">❤️</button><button onclick="react('🔥')">🔥</button><button onclick="react('😊')">😊</button><button onclick="react('👍')">👍</button><button onclick="react('✨')">✨</button></div>
+<input id="newUrl" placeholder="Movie / Song link ikkada paste chey">
+<div class="controls">
+<button id="loadBtn" onclick="loadMedia()">▶ Load</button>
+<button id="playBtn" onclick="setPlay(true)">▶ Play</button>
+<button id="pauseBtn" onclick="setPlay(false)">⏸ Pause</button>
+</div>
 
-<div id="chat"></div>
-<div class="row"><input id="text" placeholder="Say something to the room..."><button class="btn" onclick="send()">Send</button></div>
-</section>
+<div class="screenText">— SCREEN —</div>
+<div id="seats"></div>
+<p style="text-align:center">Ni seat click chey, friends ki kuda kanipistundi 💺</p>
+</div>
+
+<div id="chatPanel">
+<div style="padding:14px;background:#651fff;font-weight:bold">💬 Friends Chat <span style="float:right" onclick="toggleChat(false)">✖</span></div>
+<div id="messages"></div>
+<div class="chatSend">
+<input id="chatInput" placeholder="Message...">
+<button onclick="sendChat()">Send</button>
+</div>
+</div>
+
+<canvas id="papers"></canvas>
 
 <script>
-let myName='Abhi';
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
-function enter(){myName=document.getElementById('name').value.trim()||'Abhi';document.getElementById('hello').innerText=myName;show('s2')}
-function createRoom(){document.getElementById('room').innerText=Math.floor(100000+Math.random()*900000);show('s3')}
-function joinRoom(){let c=document.getElementById('code').value.trim();if(c.length<4)return alert('Code enter chey');document.getElementById('room').innerText=c;show('s3')}
+const firebaseConfig={
+apiKey:"AIzaSyBPiaRT0x5of9g60ADyGWGg5L5xAIzWlck",
+authDomain:"friend-together-watch.firebaseapp.com",
+projectId:"friend-together-watch",
+storageBucket:"friend-together-watch.firebasestorage.app",
+messagingSenderId:"1063258354825",
+appId:"1:1063258354825:web:1996b2b64c3b3845148258",
+measurementId:"G-PXWXRC9YYJ",
+databaseURL:"https://friend-together-watch-default-rtdb.asia-southeast1.firebasedatabase.app"
+};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
 
-function playYT(id){document.getElementById('player').innerHTML=
-`<iframe src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0&playsinline=1" allow="autoplay;encrypted-media;picture-in-picture;fullscreen" allowfullscreen></iframe>`}
-function loadLink(){let v=document.getElementById('link').value.trim();
-let m=v.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/);
-if(m)return playYT(m[1]);
-if(v.includes('.mp4'))document.getElementById('player').innerHTML=`<video src="${v}" controls autoplay></video>`;
-else alert('Correct YouTube / mp4 link paste chey')}
+let myName="",room="",myId=Date.now()+"_"+Math.random().toString(16).slice(2);
+let colors=["#ffea00","#69f0ae","#40c4ff","#ff80ab","#ffab40","#b388ff","#84ffff"];
+let myColor=colors[Math.floor(Math.random()*colors.length)];
+let ytPlayer=null,currentUrl="";
 
-function full(){let w=document.getElementById('wrap');
-if(document.fullscreenElement)document.exitFullscreen();else w.requestFullscreen()}
-function toggleMenu(){let m=document.getElementById('menu');m.style.display=m.style.display=='flex'?'none':'flex'}
-
-function send(){let t=document.getElementById('text').value.trim();if(!t)return;
-document.getElementById('chat').innerHTML+=`<p><b>${myName}:</b> ${t}</p>`;
-let d=document.createElement('div');d.className='msg';d.innerText=myName+': '+t;
-document.getElementById('msgs').appendChild(d);setTimeout(()=>d.remove(),4000);
-document.getElementById('text').value=''}
-function react(e){let d=document.createElement('div');d.className='msg';d.innerText=myName+' '+e;
-document.getElementById('msgs').appendChild(d);setTimeout(()=>d.remove(),3000)}
-
-// Seats A-E, madhyalo aisle
-let sg=document.getElementById('seats');
-['A','B','C','D','E'].forEach(r=>{for(let i=1;i<=9;i++){
-if(i==5){sg.innerHTML+='<div class="aisle"></div>';continue}
-let b=document.createElement('button');b.className='seat';b.innerText=r+i;
-b.onclick=()=>{document.querySelectorAll('.seat').forEach(s=>s.classList.remove('me'));
-b.classList.add('me');b.innerText=myName[0].toUpperCase();
-document.getElementById('myseat').innerText='Nee seat: '+r+i+' • '+myName+' (you)'};
-sg.appendChild(b)}});
-
-// Fan whistle: excite ayyi vestharu la trill tho
-function whistle(){let ctx=new (window.AudioContext||window.webkitAudioContext)();
-[0,120,260].forEach((delay,i)=>{let o=ctx.createOscillator(),g=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();
-o.type='sine';o.frequency.value=2300+i*180;
-lfo.frequency.value=28;lg.gain.value=260;lfo.connect(lg);lg.connect(o.frequency);
-let t=ctx.currentTime+delay/1000;
-o.frequency.setValueAtTime(1800,t);o.frequency.exponentialRampToValueAtTime(2600+i*150,t+.25);
-o.frequency.exponentialRampToValueAtTime(2100,t+1.4);
-g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.08);
-g.gain.setValueAtTime(.16,t+1.1);g.gain.linearRampToValueAtTime(0,t+1.6);
-o.connect(g);g.connect(ctx.destination);o.start(t);lfo.start(t);o.stop(t+1.7);lfo.stop(t+1.7)})}
-
-// Colour papers
-function papers(){let c=document.getElementById('confetti'),x=c.getContext('2d');
-c.width=c.offsetWidth;c.height=c.offsetHeight;
-let p=Array.from({length:160},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,
-w:5+Math.random()*6,h:8+Math.random()*8,vy:2+Math.random()*3,vx:-1.5+Math.random()*3,
-r:Math.random()*6,col:['#ff2233','#ffd166','#06d6a0','#4cc9f0','#f72585','#fff'][Math.floor(Math.random()*6)]}));
-let start=Date.now();
-(function anim(){x.clearRect(0,0,c.width,c.height);
-p.forEach(o=>{o.x+=o.vx;o.y+=o.vy;o.r+=.1;x.save();x.translate(o.x,o.y);x.rotate(o.r);
-x.fillStyle=o.col;x.fillRect(-o.w/2,-o.h/2,o.w,o.h);x.restore()});
-if(Date.now()-start<3500)requestAnimationFrame(anim);else x.clearRect(0,0,c.width,c.height)})()}
-</script></body></html>
+function getName(){myName=document.getElementById("name").value.trim()||"Friend";}
+function createRoom(){
+getName();
+room=Math.random().toString(36).slice(2,8).toUpperCase();
+let url=document.getElementById("videoUrl").value.trim();
+db.ref("rooms/"+room).set({url:url,playing:false,time:0,updated:Date.now()});
+enter();
+}
+function joinRoom(){
+getName();
+room=document.getElementById("joinCode").value.trim().toUpperCase();
+if(!room)return alert("Room code ivvu Abi");
+enter();
+}
+function enter(){
+document.getElementById("home").style.display="none";
+document.getElementById("theater").style.display="block";
+document.getElementById("roomText").innerText="Room: "+room;
+makeSeats();listenAll();
+}
+function makeSeats(){
+let box=document.getElementById("seats");box.innerHTML="";
+for(let i=1;i<=40;i++){
+let d=document.createElement("div");
+d.className="seat";d.id="seat"+i;d.innerText=i;
+d.onclick=()=>bookSeat(i);
+box.appendChild(d);
+}
+}
+function bookSeat(i){
+db.ref("rooms/"+room+"/seats").once("value",s=>{
+let seats=s.val()||{};
+for(let k in seats)if(seats[k].id===myId)db.ref("rooms/"+room+"/seats/"+k).remove();
+db.ref("rooms/"+room+"/seats/"+i).set({name:myName,id:myId});
+});
+}
+function youtubeId(url){
+let m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+return m?m[1]:null;
+}
+function showMedia(url){
+if(!url||url===currentUrl)return;
+currentUrl=url;
+let id=youtubeId(url),p=document.getElementById("player");
+if(id){
+p.innerHTML='<iframe id="yt" allow="autoplay;encrypted-media" allowfullscreen src="https://www.youtube.com/embed/'+id+'?enablejsapi=1&rel=0"></iframe>';
+}else{
+p.innerHTML='<video id="vid" controls playsinline src="'+url+'"></video>';
+}
+}
+function loadMedia(){
+let url=document.getElementById("newUrl").value.trim();
+if(url)db.ref("rooms/"+room).update({url:url,playing:true,time:0,updated:Date.now()});
+}
+function setPlay(play){
+let t=0,v=document.getElementById("vid");
+if(v)t=v.currentTime;
+db.ref("rooms/"+room).update({playing:play,time:t,updated:Date.now()});
+}
+function applyPlay(data){
+let v=document.getElementById("vid");
+if(v){
+if(Math.abs(v.currentTime-(data.time||0))>2)v.currentTime=data.time||0;
+data.playing?v.play().catch(()=>{}):v.pause();
+}
+let yt=document.getElementById("yt");
+if(yt&&yt.contentWindow){
+yt.contentWindow.postMessage(JSON.stringify({event:"command",func:data.playing?"playVideo":"pauseVideo",args:[]}),"*");
+}
+}
+function listenAll(){
+db.ref("rooms/"+room).on("value",s=>{
+let d=s.val();if(!d)return;
+showMedia(d.url);
+setTimeout(()=>applyPlay(d),600);
+});
+db.ref("rooms/"+room+"/seats").on("value",s=>{
+let seats=s.val()||{};
+for(let i=1;i<=40;i++){
+let el=document.getElementById("seat"+i);
+el.className="seat";el.innerText=i;
+if(seats[i]){
+el.classList.add(seats[i].id===myId?"mine":"booked");
+el.innerText="💺 "+seats[i].name;
+}
+}
+});
+db.ref("rooms/"+room+"/chat").limitToLast(50).on("child_added",s=>{
+let m=s.val();
+let div=document.createElement("div");
+div.className="msg";div.style.color=m.color;
+div.innerText=m.name+": "+m.text;
+document.getElementById("messages").appendChild(div);
+document.getElementById("messages").scrollTop=999999;
+let f=document.getElementById("floatChat");
+f.style.color=m.color;f.innerText=m.name+": "+m.text;
+setTimeout(()=>{if(f.innerText.includes(m.text))f.innerText=""},4000);
+});
+db.ref("rooms/"+room+"/reactions").limitToLast(1).on("child_added",s=>{
+let r=s.val();
+if(Date.now()-r.time<5000){
+if(r.type==="papers")burstPapers();
+if(r.type==="whistle")fanWhistle();
+}
+});
+}
+function sendChat(){
+let inp=document.getElementById("chatInput");
+let text=inp.value.trim();if(!text)return;
+db.ref("rooms/"+room+"/chat").push({name:myName,text:text,color:myColor,time:Date.now()});
+inp.value="";
+}
+document.getElementById("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
+function toggleChat(open){
+document.getElementById("chatPanel").classList.toggle("open",open);
+}
+let touchX=0;
+document.getElementById("chatPanel").addEventListener("touchstart",e=>touchX=e.touches[0].clientX);
+document.getElementById("chatPanel").addEventListener("touchend",e=>{
+if(e.changedTouches[0].clientX-touchX>60)toggleChat(false);
+});
+function sendReaction(type){
+db.ref("rooms/"+room+"/reactions").push({type:type,name:myName,time:Date.now()});
+}
+function goFull(){
+let box=document.getElementById("screenBox");
+if(box.requestFullscreen)box.requestFullscreen();
+}
+function fanWhistle(){
+let ctx=new(window.AudioContext||window.webkitAudioContext)();
+for(let i=0;i<7;i++){
+let o=ctx.createOscillator(),g=ctx.createGain();
+o.type="sine";
+let start=ctx.currentTime+i*0.13;
+o.frequency.setValueAtTime(1800+Math.random()*700,start);
+o.frequency.exponentialRampToValueAtTime(2800+Math.random()*800,start+0.1);
+g.gain.setValueAtTime(0.12,start);
+g.gain.exponentialRampToValueAtTime(0.001,start+0.12);
+o.connect(g);g.connect(ctx.destination);
+o.start(start);o.stop(start+0.13);
+}
+}
+function burstPapers(){
+let c=document.getElementById("papers"),x=c.getContext("2d");
+c.width=innerWidth;c.height=innerHeight;
+let parts=[];
+for(let i=0;i<350;i++)parts.push({
+x:Math.random()*c.width,y:-30-Math.random()*c.height*.5,
+w:6+Math.random()*9,h:10+Math.random()*14,
+vy:3+Math.random()*6,vx:-2+Math.random()*4,
+r:Math.random()*6.28,vr:-.2+Math.random()*.4,
+color:colors[i%colors.length]
+});
+let frames=0;
+(function anim(){
+x.clearRect(0,0,c.width,c.height);
+parts.forEach(p=>{
+p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+x.save();x.translate(p.x,p.y);x.rotate(p.r);
+x.fillStyle=p.color;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();
+});
+if(++frames<220)requestAnimationFrame(anim);
+else x.clearRect(0,0,c.width,c.height);
+})();
+}
+</script>
+</body>
+  </html>
