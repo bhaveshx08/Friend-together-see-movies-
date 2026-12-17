@@ -25,7 +25,7 @@ input{width:100%;padding:13px;border-radius:12px;border:2px solid #00e5ff;margin
 #screenBox:fullscreen #player{width:100vw;height:56.25vw;max-height:100vh}
 video,iframe{width:100%;height:100%;border:0;background:#000;display:block}
 #floatChat{position:absolute;left:10px;bottom:52px;z-index:5;pointer-events:none;font-weight:bold;text-shadow:2px 2px 3px #000}
-.smallBtns{position:absolute;right:8px;bottom:8px;z-index:6;display:flex;gap:7px}
+.smallBtns{position:absolute;right:8px;bottom:8px;z-index:25;display:flex;gap:7px}
 .smallBtns button{width:40px;height:40px;border-radius:50%;font-size:19px;padding:0}
 #whistleBtn{background:#ff9100}#paperBtn{background:#d500f9}#chatBtn{background:#00bfa5}#fullBtn{background:#2979ff}
 .controls{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
@@ -36,14 +36,16 @@ video,iframe{width:100%;height:100%;border:0;background:#000;display:block}
 .seat{height:46px;border-radius:14px 14px 5px 5px;background:linear-gradient(#00b0ff,#01579b);display:flex;align-items:center;justify-content:center;font-size:11px;text-align:center;cursor:pointer;padding:2px;word-break:break-word}
 .seat.booked{background:linear-gradient(#ff4081,#880e4f)}
 .seat.mine{background:linear-gradient(#69f0ae,#00695c);color:#000;font-weight:bold}
-#chatPanel{position:fixed;top:0;right:-100%;width:25%;min-width:250px;height:100%;background:rgba(10,0,35,.96);z-index:20;transition:.3s;display:flex;flex-direction:column;border-left:3px solid #00e5ff}
+#chatPanel{position:fixed;top:0;right:-100%;width:25%;min-width:250px;height:100%;background:rgba(10,0,35,.96);z-index:40;transition:.3s;display:flex;flex-direction:column;border-left:3px solid #00e5ff}
 #chatPanel.open{right:0}
+#screenBox:fullscreen #chatPanel{position:absolute;width:32%;min-width:230px}
 #messages{flex:1;overflow:auto;padding:12px}
 .msg{margin:8px 0;font-weight:bold;word-break:break-word}
 .chatSend{display:flex;gap:6px;padding:10px}
 .chatSend input{margin:0}
 .chatSend button{background:#ff4081}
-#papers{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:30}
+#papers{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:35}
+#screenBox:fullscreen #papers{position:absolute;width:100%;height:100%}
 @media(max-width:600px){#chatPanel{width:62%;min-width:0}#seats{grid-template-columns:repeat(5,1fr)}}
 </style>
 </head>
@@ -51,22 +53,14 @@ video,iframe{width:100%;height:100%;border:0;background:#000;display:block}
 <div id="home">
 <div class="logo">🎬 BEAT SYNC</div>
 <p>Friends tho kalisi movie chudandi 🍿</p>
-<div class="card">
-<input id="name" placeholder="Ni peru">
-<input id="videoUrl" placeholder="YouTube / MP4 / MP3 link">
-<button class="create" onclick="createRoom()">🎉 Create Room</button>
-</div>
-<div class="card">
-<input id="joinCode" placeholder="Room Code">
-<button class="join" onclick="joinRoom()">🍿 Enter Theater</button>
-</div>
+<div class="card"><input id="name" placeholder="Ni peru"><input id="videoUrl" placeholder="YouTube / MP4 / MP3 link"><button class="create" onclick="createRoom()">🎉 Create Room</button></div>
+<div class="card"><input id="joinCode" placeholder="Room Code"><button class="join" onclick="joinRoom()">🍿 Enter Theater</button></div>
 </div>
 
 <div id="theater">
 <div class="top"><h2>🎬 Beat Sync</h2><div class="room" id="roomText"></div></div>
 <div id="screenBox">
-<div id="player"></div>
-<div id="floatChat"></div>
+<div id="player"></div><div id="floatChat"></div>
 <div class="smallBtns">
 <button id="whistleBtn" onclick="sendReaction('whistle')">😗</button>
 <button id="paperBtn" onclick="sendReaction('papers')">🎊</button>
@@ -75,13 +69,8 @@ video,iframe{width:100%;height:100%;border:0;background:#000;display:block}
 </div>
 </div>
 <input id="newUrl" placeholder="Movie / Song link ikkada paste chey">
-<div class="controls">
-<button id="loadBtn" onclick="loadMedia()">▶ Load</button>
-<button id="playBtn" onclick="setPlay(true)">▶ Play</button>
-<button id="pauseBtn" onclick="setPlay(false)">⏸ Pause</button>
-</div>
-<div class="screenText">— SCREEN —</div>
-<div id="seats"></div>
+<div class="controls"><button id="loadBtn" onclick="loadMedia()">▶ Load</button><button id="playBtn" onclick="setPlay(true)">▶ Play</button><button id="pauseBtn" onclick="setPlay(false)">⏸ Pause</button></div>
+<div class="screenText">— SCREEN —</div><div id="seats"></div>
 <p style="text-align:center">Ni seat click chey, friends ki kuda kanipistundi 💺</p>
 </div>
 
@@ -94,12 +83,10 @@ video,iframe{width:100%;height:100%;border:0;background:#000;display:block}
 
 <script>
 const firebaseConfig={apiKey:"AIzaSyBPiaRT0x5of9g60ADyGWGg5L5xAIzWlck",authDomain:"friend-together-watch.firebaseapp.com",projectId:"friend-together-watch",storageBucket:"friend-together-watch.firebasestorage.app",messagingSenderId:"1063258354825",appId:"1:1063258354825:web:1996b2b64c3b3845148258",measurementId:"G-PXWXRC9YYJ",databaseURL:"https://friend-together-watch-default-rtdb.asia-southeast1.firebasedatabase.app"};
-firebase.initializeApp(firebaseConfig);
-const db=firebase.database();
+firebase.initializeApp(firebaseConfig);const db=firebase.database();
 let myName="",room="",myId=Date.now()+"_"+Math.random().toString(16).slice(2);
 let colors=["#ffea00","#69f0ae","#40c4ff","#ff80ab","#ffab40","#b388ff","#84ffff"];
-let myColor=colors[Math.floor(Math.random()*colors.length)];
-let currentUrl="";
+let myColor=colors[Math.floor(Math.random()*colors.length)],currentUrl="";
 function getName(){myName=document.getElementById("name").value.trim()||"Friend";}
 function createRoom(){getName();room=Math.random().toString(36).slice(2,8).toUpperCase();let url=document.getElementById("videoUrl").value.trim();db.ref("rooms/"+room).set({url:url,playing:false,time:0,updated:Date.now()});enter();}
 function joinRoom(){getName();room=document.getElementById("joinCode").value.trim().toUpperCase();if(!room)return alert("Room code ivvu Abi");enter();}
@@ -107,26 +94,31 @@ function enter(){document.getElementById("home").style.display="none";document.g
 function makeSeats(){let box=document.getElementById("seats");box.innerHTML="";for(let i=1;i<=40;i++){let d=document.createElement("div");d.className="seat";d.id="seat"+i;d.innerText=i;d.onclick=()=>bookSeat(i);box.appendChild(d);}}
 function bookSeat(i){db.ref("rooms/"+room+"/seats").once("value",s=>{let seats=s.val()||{};for(let k in seats)if(seats[k].id===myId)db.ref("rooms/"+room+"/seats/"+k).remove();db.ref("rooms/"+room+"/seats/"+i).set({name:myName,id:myId});});}
 function youtubeId(url){let m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);return m?m[1]:null;}
-function showMedia(url){if(!url||url===currentUrl)return;currentUrl=url;let id=youtubeId(url),p=document.getElementById("player");if(id){p.innerHTML='<iframe id="yt" allow="autoplay;encrypted-media" allowfullscreen src="https://www.youtube.com/embed/'+id+'?enablejsapi=1&rel=0"></iframe>';}else{p.innerHTML='<video id="vid" controls playsinline src="'+url+'"></video>';}}
+function showMedia(url){if(!url||url===currentUrl)return;currentUrl=url;let id=youtubeId(url),p=document.getElementById("player");p.innerHTML=id?'<iframe id="yt" allow="autoplay;encrypted-media" allowfullscreen src="https://www.youtube.com/embed/'+id+'?enablejsapi=1&rel=0"></iframe>':'<video id="vid" controls playsinline src="'+url+'"></video>';}
 function loadMedia(){let url=document.getElementById("newUrl").value.trim();if(url)db.ref("rooms/"+room).update({url:url,playing:true,time:0,updated:Date.now()});}
 function setPlay(play){let t=0,v=document.getElementById("vid");if(v)t=v.currentTime;db.ref("rooms/"+room).update({playing:play,time:t,updated:Date.now()});}
-function applyPlay(data){let v=document.getElementById("vid");if(v){if(Math.abs(v.currentTime-(data.time||0))>2)v.currentTime=data.time||0;data.playing?v.play().catch(()=>{}):v.pause();}let yt=document.getElementById("yt");if(yt&&yt.contentWindow){yt.contentWindow.postMessage(JSON.stringify({event:"command",func:data.playing?"playVideo":"pauseVideo",args:[]}),"*");}}
+function applyPlay(data){let v=document.getElementById("vid");if(v){if(Math.abs(v.currentTime-(data.time||0))>2)v.currentTime=data.time||0;data.playing?v.play().catch(()=>{}):v.pause();}let yt=document.getElementById("yt");if(yt&&yt.contentWindow)yt.contentWindow.postMessage(JSON.stringify({event:"command",func:data.playing?"playVideo":"pauseVideo",args:[]}),"*");}
 function listenAll(){
 db.ref("rooms/"+room).on("value",s=>{let d=s.val();if(!d)return;showMedia(d.url);setTimeout(()=>applyPlay(d),600);});
 db.ref("rooms/"+room+"/seats").on("value",s=>{let seats=s.val()||{};for(let i=1;i<=40;i++){let el=document.getElementById("seat"+i);el.className="seat";el.innerText=i;if(seats[i]){el.classList.add(seats[i].id===myId?"mine":"booked");el.innerText="💺 "+seats[i].name;}}});
-db.ref("rooms/"+room+"/chat").limitToLast(50).on("child_added",s=>{let m=s.val();let div=document.createElement("div");div.className="msg";div.style.color=m.color;div.innerText=m.name+": "+m.text;document.getElementById("messages").appendChild(div);document.getElementById("messages").scrollTop=999999;let f=document.getElementById("floatChat");f.style.color=m.color;f.innerText=m.name+": "+m.text;setTimeout(()=>{if(f.innerText.includes(m.text))f.innerText=""},4000);});
+db.ref("rooms/"+room+"/chat").limitToLast(50).on("child_added",s=>{let m=s.val(),div=document.createElement("div");div.className="msg";div.style.color=m.color;div.innerText=m.name+": "+m.text;let box=document.getElementById("messages");box.appendChild(div);box.scrollTop=999999;let f=document.getElementById("floatChat");f.style.color=m.color;f.innerText=m.name+": "+m.text;setTimeout(()=>{if(f.innerText.includes(m.text))f.innerText=""},4000);});
 db.ref("rooms/"+room+"/reactions").limitToLast(1).on("child_added",s=>{let r=s.val();if(Date.now()-r.time<5000){if(r.type==="papers")burstPapers();if(r.type==="whistle")fanWhistle();}});
 }
-function sendChat(){let inp=document.getElementById("chatInput");let text=inp.value.trim();if(!text)return;db.ref("rooms/"+room+"/chat").push({name:myName,text:text,color:myColor,time:Date.now()});inp.value="";}
+function sendChat(){let inp=document.getElementById("chatInput"),text=inp.value.trim();if(!text)return;db.ref("rooms/"+room+"/chat").push({name:myName,text:text,color:myColor,time:Date.now()});inp.value="";}
 document.getElementById("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter")sendChat()});
 function toggleChat(open){document.getElementById("chatPanel").classList.toggle("open",open);}
-let touchX=0;
-document.getElementById("chatPanel").addEventListener("touchstart",e=>touchX=e.touches[0].clientX);
-document.getElementById("chatPanel").addEventListener("touchend",e=>{if(e.changedTouches[0].clientX-touchX>60)toggleChat(false);});
+let touchX=0,chatPanel=document.getElementById("chatPanel");
+chatPanel.addEventListener("touchstart",e=>touchX=e.touches[0].clientX);
+chatPanel.addEventListener("touchend",e=>{if(e.changedTouches[0].clientX-touchX>60)toggleChat(false);});
 function sendReaction(type){db.ref("rooms/"+room+"/reactions").push({type:type,name:myName,time:Date.now()});}
 async function goFull(){let box=document.getElementById("screenBox");try{await box.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock("landscape");}catch(e){}}
+document.addEventListener("fullscreenchange",()=>{
+let box=document.getElementById("screenBox"),chat=document.getElementById("chatPanel"),papers=document.getElementById("papers");
+if(document.fullscreenElement===box){box.appendChild(papers);box.appendChild(chat);}
+else{document.body.appendChild(chat);document.body.appendChild(papers);toggleChat(false);}
+});
 function fanWhistle(){let ctx=new(window.AudioContext||window.webkitAudioContext)();for(let i=0;i<7;i++){let o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";let start=ctx.currentTime+i*0.13;o.frequency.setValueAtTime(1800+Math.random()*700,start);o.frequency.exponentialRampToValueAtTime(2800+Math.random()*800,start+0.1);g.gain.setValueAtTime(0.12,start);g.gain.exponentialRampToValueAtTime(0.001,start+0.12);o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+0.13);}}
-function burstPapers(){let c=document.getElementById("papers"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;let parts=[];for(let i=0;i<350;i++)parts.push({x:Math.random()*c.width,y:-30-Math.random()*c.height*.5,w:6+Math.random()*9,h:10+Math.random()*14,vy:3+Math.random()*6,vx:-2+Math.random()*4,r:Math.random()*6.28,vr:-.2+Math.random()*.4,color:colors[i%colors.length]});let frames=0;(function anim(){x.clearRect(0,0,c.width,c.height);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.color;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();});if(++frames<220)requestAnimationFrame(anim);else x.clearRect(0,0,c.width,c.height);})();}
+function burstPapers(){let c=document.getElementById("papers"),x=c.getContext("2d");let box=document.getElementById("screenBox");c.width=document.fullscreenElement?box.clientWidth:innerWidth;c.height=document.fullscreenElement?box.clientHeight:innerHeight;let parts=[];for(let i=0;i<350;i++)parts.push({x:Math.random()*c.width,y:-30-Math.random()*c.height*.5,w:6+Math.random()*9,h:10+Math.random()*14,vy:3+Math.random()*6,vx:-2+Math.random()*4,r:Math.random()*6.28,vr:-.2+Math.random()*.4,color:colors[i%colors.length]});let frames=0;(function anim(){x.clearRect(0,0,c.width,c.height);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.color;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore();});if(++frames<220)requestAnimationFrame(anim);else x.clearRect(0,0,c.width,c.height);})();}
 </script>
 </body>
 </html>
