@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SyncWatch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07070d;color:#fff;font-family:Arial}
+.screen{display:none;min-height:100vh;padding:22px;background:radial-gradient(circle at 50% 0,#5b0d16,#07070d 60%)}
+.active{display:block}.serif{font-family:Georgia,serif}
+.red{color:#ff2233;letter-spacing:4px;font-size:13px;font-weight:bold}
+h1{font-size:52px;margin:8px 0}.card{background:#15151f;border:1px solid #2a2a38;border-radius:24px;padding:20px;margin:16px 0}
+input{width:100%;padding:16px;border-radius:14px;border:1px solid #333;background:#22222e;color:#fff;font-size:16px;margin:8px 0}
+.btn{width:100%;padding:16px;border:0;border-radius:999px;background:#e50914;color:#fff;font-size:17px;font-weight:bold;cursor:pointer;margin:8px 0}
+.seats-bg{height:180px;display:flex;align-items:flex-end;justify-content:center;gap:8px;opacity:.9;overflow:hidden}
+.seat-bg{width:52px;height:64px;background:#6d1220;border-radius:14px 14px 6px 6px}
+.row{display:flex;gap:10px}.row input{flex:1}.row .btn{width:120px}
+#wrap{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:16/9}
+#wrap:fullscreen{border-radius:0}
+iframe,video{width:100%;height:100%;border:0;display:block}
+.smallbtn{position:absolute;right:10px;bottom:10px;width:42px;height:42px;border-radius:50%;border:0;background:#ffffff33;font-size:20px;z-index:5}
+#expand{right:10px;top:10px;bottom:auto;color:#fff}
+#menu{position:absolute;right:58px;bottom:10px;display:none;gap:8px;z-index:5}
+#menu button{border:0;border-radius:999px;padding:9px 13px;background:#000c;color:#fff}
+#msgs{position:absolute;left:10px;bottom:10px;z-index:4;max-width:70%}
+.msg{background:#000a;padding:6px 10px;border-radius:12px;margin-top:6px;font-size:13px}
+#confetti{position:absolute;inset:0;pointer-events:none;z-index:3}
+.seatgrid{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;margin-top:12px}
+.seat{aspect-ratio:1;border-radius:9px 9px 4px 4px;background:#3a0d16;border:1px solid #7a1d2b;color:#ffb3ba;font-size:11px;cursor:pointer}
+.seat.me{background:#e50914;color:#fff;border:2px solid gold}.aisle{visibility:hidden}
+.react button{width:54px;height:54px;border-radius:50%;border:0;background:#1c1c28;font-size:24px;margin:4px}
+.chip{display:inline-block;background:#3a0d16;padding:9px 14px;border-radius:999px;margin:4px}
+</style></head><body>
+
+<section id="s1" class="screen active">
+<div class="red">MIDNIGHT SCREENING</div><h1 class="serif">SyncWatch</h1>
+<p>Movies, music & chat — perfectly in sync with up to 20 friends.</p>
+<div class="seats-bg"><div class="seat-bg"></div><div class="seat-bg"></div><div class="seat-bg"></div><div class="seat-bg"></div><div class="seat-bg"></div></div>
+<div class="card"><p>What should friends call you?</p>
+<input id="name" placeholder="Your display name">
+<button class="btn" onclick="enter()">🎞 Enter the Theater</button></div>
+</section>
+
+<section id="s2" class="screen">
+<p>Good to see you</p><h1 class="serif" id="hello"></h1>
+<div class="card" onclick="createRoom()"><h2 class="serif">✨ Create a Room</h2><p>Host a synced movie or music night</p></div>
+<div class="card"><h2 class="serif">▦ Scan QR</h2><p>Join a friend's room instantly</p></div>
+<p class="red">JOIN WITH CODE</p>
+<div class="row"><input id="code" placeholder="000000" maxlength="6"><button class="btn" onclick="joinRoom()">Join</button></div>
+<span class="chip">🎞 Movies</span><span class="chip">🎵 Music</span><span class="chip">💬 Live chat</span><span class="chip">👥 20</span>
+</section>
+
+<section id="s3" class="screen">
+<button onclick="show('s2')" style="background:none;border:0;color:#fff;font-size:24px">←</button>
+<span class="red">ROOM</span> <b id="room" style="font-size:28px"></b> <span class="chip">● 1/20</span>
+
+<div id="wrap">
+<div id="player" style="height:100%;display:grid;place-items:center;text-align:center">
+<div><div style="font-size:44px">🎞</div><h2 class="serif">Pick the first show</h2></div></div>
+<canvas id="confetti"></canvas><div id="msgs"></div>
+<button class="smallbtn" id="expand" onclick="full()">⛶</button>
+<div id="menu"><button onclick="whistle()">😗 Whistle</button><button onclick="papers()">🎉 Papers</button></div>
+<button class="smallbtn" onclick="toggleMenu()">🎉</button>
+</div>
+
+<button class="btn" onclick="playYT('LT9kzvUfvsk')">▶ Naa Song Play Chey</button>
+<div class="row"><input id="link" placeholder="YouTube / mp4 link paste chey"><button class="btn" onclick="loadLink()">Load</button></div>
+
+<div class="card"><p class="red">CHOOSE YOUR SEAT</p><div style="text-align:center;background:#222;border-radius:8px;padding:6px">SCREEN</div>
+<div class="seatgrid" id="seats"></div><p id="myseat"></p></div>
+
+<div class="react"><p class="red">REACT</p>
+<button onclick="react('❤️')">❤️</button><button onclick="react('🔥')">🔥</button><button onclick="react('😊')">😊</button><button onclick="react('👍')">👍</button><button onclick="react('✨')">✨</button></div>
+
+<div id="chat"></div>
+<div class="row"><input id="text" placeholder="Say something to the room..."><button class="btn" onclick="send()">Send</button></div>
+</section>
+
+<script>
+let myName='Abhi';
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function enter(){myName=document.getElementById('name').value.trim()||'Abhi';document.getElementById('hello').innerText=myName;show('s2')}
+function createRoom(){document.getElementById('room').innerText=Math.floor(100000+Math.random()*900000);show('s3')}
+function joinRoom(){let c=document.getElementById('code').value.trim();if(c.length<4)return alert('Code enter chey');document.getElementById('room').innerText=c;show('s3')}
+
+function playYT(id){document.getElementById('player').innerHTML=
+`<iframe src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0&playsinline=1" allow="autoplay;encrypted-media;picture-in-picture;fullscreen" allowfullscreen></iframe>`}
+function loadLink(){let v=document.getElementById('link').value.trim();
+let m=v.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/);
+if(m)return playYT(m[1]);
+if(v.includes('.mp4'))document.getElementById('player').innerHTML=`<video src="${v}" controls autoplay></video>`;
+else alert('Correct YouTube / mp4 link paste chey')}
+
+function full(){let w=document.getElementById('wrap');
+if(document.fullscreenElement)document.exitFullscreen();else w.requestFullscreen()}
+function toggleMenu(){let m=document.getElementById('menu');m.style.display=m.style.display=='flex'?'none':'flex'}
+
+function send(){let t=document.getElementById('text').value.trim();if(!t)return;
+document.getElementById('chat').innerHTML+=`<p><b>${myName}:</b> ${t}</p>`;
+let d=document.createElement('div');d.className='msg';d.innerText=myName+': '+t;
+document.getElementById('msgs').appendChild(d);setTimeout(()=>d.remove(),4000);
+document.getElementById('text').value=''}
+function react(e){let d=document.createElement('div');d.className='msg';d.innerText=myName+' '+e;
+document.getElementById('msgs').appendChild(d);setTimeout(()=>d.remove(),3000)}
+
+// Seats A-E, madhyalo aisle
+let sg=document.getElementById('seats');
+['A','B','C','D','E'].forEach(r=>{for(let i=1;i<=9;i++){
+if(i==5){sg.innerHTML+='<div class="aisle"></div>';continue}
+let b=document.createElement('button');b.className='seat';b.innerText=r+i;
+b.onclick=()=>{document.querySelectorAll('.seat').forEach(s=>s.classList.remove('me'));
+b.classList.add('me');b.innerText=myName[0].toUpperCase();
+document.getElementById('myseat').innerText='Nee seat: '+r+i+' • '+myName+' (you)'};
+sg.appendChild(b)}});
+
+// Fan whistle: excite ayyi vestharu la trill tho
+function whistle(){let ctx=new (window.AudioContext||window.webkitAudioContext)();
+[0,120,260].forEach((delay,i)=>{let o=ctx.createOscillator(),g=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();
+o.type='sine';o.frequency.value=2300+i*180;
+lfo.frequency.value=28;lg.gain.value=260;lfo.connect(lg);lg.connect(o.frequency);
+let t=ctx.currentTime+delay/1000;
+o.frequency.setValueAtTime(1800,t);o.frequency.exponentialRampToValueAtTime(2600+i*150,t+.25);
+o.frequency.exponentialRampToValueAtTime(2100,t+1.4);
+g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.08);
+g.gain.setValueAtTime(.16,t+1.1);g.gain.linearRampToValueAtTime(0,t+1.6);
+o.connect(g);g.connect(ctx.destination);o.start(t);lfo.start(t);o.stop(t+1.7);lfo.stop(t+1.7)})}
+
+// Colour papers
+function papers(){let c=document.getElementById('confetti'),x=c.getContext('2d');
+c.width=c.offsetWidth;c.height=c.offsetHeight;
+let p=Array.from({length:160},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,
+w:5+Math.random()*6,h:8+Math.random()*8,vy:2+Math.random()*3,vx:-1.5+Math.random()*3,
+r:Math.random()*6,col:['#ff2233','#ffd166','#06d6a0','#4cc9f0','#f72585','#fff'][Math.floor(Math.random()*6)]}));
+let start=Date.now();
+(function anim(){x.clearRect(0,0,c.width,c.height);
+p.forEach(o=>{o.x+=o.vx;o.y+=o.vy;o.r+=.1;x.save();x.translate(o.x,o.y);x.rotate(o.r);
+x.fillStyle=o.col;x.fillRect(-o.w/2,-o.h/2,o.w,o.h);x.restore()});
+if(Date.now()-start<3500)requestAnimationFrame(anim);else x.clearRect(0,0,c.width,c.height)})()}
+</script></body></html>
